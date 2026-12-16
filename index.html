@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Precinema</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+ body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee}
+ header{padding:16px 24px;font-size:22px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+ header button{font-size:15px;padding:8px 14px;border:0;border-radius:8px;background:#333;color:#eee}
+ .wrap{display:grid;grid-template-columns:2fr 1fr;gap:20px;padding:0 24px 24px;align-items:start}
+ @media(max-width:800px){.wrap{grid-template-columns:1fr}}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+ button:active{transform:scale(.96)}
+ button.movie{height:110px;border:0;border-radius:14px;color:#fff;font-size:19px;font-weight:600;padding:8px}
+ .panel{background:#1d1d1d;border-radius:14px;padding:16px;position:sticky;top:12px}
+ .panel img{width:100%;border-radius:8px;background:#000;aspect-ratio:16/9;object-fit:contain}
+ #now{font-size:18px;margin:10px 0;word-break:break-word}
+ .ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+ .ctl button{padding:14px 0;font-size:20px;border:0;border-radius:10px;background:#333;color:#fff}
+ #stop{width:100%;padding:14px;font-size:18px;border:0;border-radius:10px;background:#c33;color:#fff}
+ #msg{color:#f88;min-height:1.2em;margin-top:8px}
+ .empty{color:#999;font-size:18px}
+</style></head><body>
+<header><span>🎬 Precinema</span><button id="reload">↻ Refresh list</button></header>
+<div class="wrap">
+ <div class="grid" id="movies"></div>
+ <div class="panel">
+  <div>On the TV now:</div>
+  <img id="shot" alt="TV screen">
+  <div id="now">—</div>
+  <div class="ctl">
+   <button data-a="back" title="Back 5 s">⏪</button>
+   <button data-a="pause" title="Pause / play">⏯</button>
+   <button data-a="forward" title="Forward 5 s">⏩</button>
+   <button data-a="voldown" title="Volume down">🔉</button>
+   <button data-a="mute" title="Mute">🔇</button>
+   <button data-a="volup" title="Volume up">🔊</button>
+  </div>
+  <div class="ctl" style="grid-template-columns:1fr"><button data-a="fullscreen">⛶ Fullscreen on/off</button></div>
+  <button id="stop">■ Stop</button>
+  <div id="msg"></div>
+ </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t || '';
+async function api(p){ const r = await fetch(p); const j = await r.json(); if(!r.ok) throw new Error(j.error); return j; }
+async function load(){
+  $('movies').innerHTML = '';
+  try {
+    const list = await api('/api/movies');
+    if (!list.length) $('movies').innerHTML = '<div class="empty">No movies found. Is the USB plugged in?</div>';
+    for (const m of list) {
+      const b = document.createElement('button');
+      b.className = 'movie'; b.textContent = m.title; b.style.background = m.color;
+      b.onclick = async () => { say('Starting ' + m.title + '…');
+        try { await api('/api/play?id=' + m.id); say(); setTimeout(refresh, 2500); } catch(e){ say(e.message); } };
+      $('movies').appendChild(b);
+    }
+  } catch(e){ say(e.message); }
+}
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+  try { await api('/api/key?a=' + b.dataset.a); say(); setTimeout(refresh, 600); } catch(e){ say(e.message); }
+});
+$('stop').onclick = () => api('/api/stop').then(() => setTimeout(refresh, 800));
+$('reload').onclick = load;
+async function refresh(){
+  try { const s = await api('/api/status'); $('now').textContent = s.playing ? '▶ ' + s.title : 'Nothing playing'; } catch(e){}
+  $('shot').src = '/api/screen.jpg?t=' + Date.now();
+}
+// When the laptop installs a new version, the tablet reloads itself to show it.
+let myVersion = null;
+async function checkVersion(){
+  try { const v = (await api('/api/version')).version;
+    if (myVersion === null) myVersion = v; else if (v !== myVersion) location.reload(); } catch(e){}
+}
+load(); refresh(); checkVersion();
+setInterval(refresh, 5000); setInterval(checkVersion, 30000);
+</script></body></html>
