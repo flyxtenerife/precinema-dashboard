@@ -32,6 +32,10 @@ VLC_GUESSES = [r"C:\Program Files\VideoLAN\VLC\vlc.exe", r"C:\Program Files (x86
 VLC_HTTP = ("127.0.0.1", 8091, "precinema")    # VLC's remote-control port, only reachable from this PC
 
 user32 = ctypes.windll.user32
+try:   # use real screen pixels: with Windows display scaling the TV picture was measured wrongly
+    user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+except Exception:
+    pass
 user32.GetForegroundWindow.restype = wt.HWND
 user32.FindWindowW.restype = wt.HWND
 user32.SendMessageW.restype = ctypes.c_ssize_t
@@ -458,7 +462,9 @@ def status():
 
 def take_screenshot():
     L, T, R, B = tv_rect()
-    ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
+    ps = ("Add-Type -Name D -Namespace W -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);';"
+          "[void][W.D]::SetProcessDpiAwarenessContext([IntPtr](-4));"
+          "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
           f"$b=New-Object System.Drawing.Rectangle {L},{T},{R - L},{B - T};"
           "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
           "$g=[System.Drawing.Graphics]::FromImage($i);"
