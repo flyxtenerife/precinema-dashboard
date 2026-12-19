@@ -195,6 +195,9 @@ h1{margin:0;font-size:28px}
 }
 @media (max-width:900px){aside{width:70px;padding:10px 8px} .logo{max-width:58px} .nav span,.side-status{display:none} .stats{grid-template-columns:repeat(2,1fr)} .mon{grid-template-columns:1fr} main{padding:20px} .orbit{width:min(560px,calc(100vw - 110px))}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+.silence{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:8;display:none;padding:14px 30px;border:0;border-radius:999px;background:#c0392b;color:#fff;font-size:17px;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.35);animation:ring .8s ease-in-out infinite}
+.silence.on{display:block}
+@keyframes ring{50%{transform:translateX(-50%) scale(1.07)}}
 </style></head><body>
 
 <aside>
@@ -262,6 +265,7 @@ h1{margin:0;font-size:28px}
 </div></div>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
+<button class="silence" id="silence">🔔 Silence alarm</button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -466,6 +470,7 @@ async function poll(){
   let s; try { s = await api('/api/status'); } catch(e){ return; }
   const idleChanged = !lastStatus || lastStatus.idle !== s.idle;
   lastStatus = s;
+  alarm.update(s.film);
   const f = s.film, eq = `<span class="eq${f&&f.paused?' stop':''}"><i></i><i></i><i></i><i></i></span>`;
   if (f) {
     const left = Math.max(0, f.duration - f.position);
@@ -498,6 +503,54 @@ async function poll(){
   $('sdot').style.background = f ? 'var(--gold)' : 'var(--green)';
   if (idleChanged && cat && modes[mode] && modes[mode].type==='idle') render(0);
 }
+
+/* ---------- end-of-film alarm (sounds on the tablet only, never on the TV) ----------
+   15 s before the end: one beep a second for 5 s.  3 s before the end: one longer double beep. */
+const alarm = (() => {
+  const MARKS = [15, 14, 13, 12, 11, 3];
+  let ctx = null, title = null, endAt = 0, running = false, muted = false, sounding = [];
+  const done = new Set();
+  function audio(){
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch(e){}
+    return ctx;
+  }
+  addEventListener('pointerdown', audio, true);     // browsers only allow sound after a first touch
+  function tone(delay, len){
+    const c = audio(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + delay;
+    o.type = 'square'; o.frequency.value = 988;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .01);
+    g.gain.setValueAtTime(.35, t + len - .02); g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len);
+    sounding.push(o); o.onended = () => sounding = sounding.filter(x => x !== o);
+  }
+  function silence(){ muted = true; sounding.forEach(o => { try { o.stop(); } catch(e){} }); $('silence').classList.remove('on'); }
+  $('silence').onclick = silence;
+  function reset(){ done.clear(); muted = false; }
+  setInterval(() => {
+    const left = (endAt - performance.now()) / 1000;
+    let show = false;
+    if (running) {
+      if (left > 16) reset();                        // rewound: arm again
+      for (const m of MARKS) {
+        if (left <= m && left > m - .8 && !done.has(m)) {
+          done.add(m);
+          if (!muted) { if (m === 3) { tone(0, .55); tone(.72, .55); } else tone(0, .25); }
+        }
+      }
+      show = !muted && ((left <= 15 && left > 10) || (left <= 3 && left > 1.2));
+    }
+    $('silence').classList.toggle('on', show);
+  }, 100);
+  return {
+    update(f){
+      if (!f || !f.duration) { running = false; title = null; reset(); return; }
+      if (f.title !== title) { title = f.title; reset(); }
+      running = !f.paused;
+      endAt = performance.now() + (f.duration - f.position);
+    }
+  };
+})();
 
 /* ---------- updates: reload when the PC gets a new version ---------- */
 let myVersion = null;
