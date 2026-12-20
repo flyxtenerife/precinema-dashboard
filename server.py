@@ -542,6 +542,13 @@ def local_version():
     except OSError:
         return "0"
 
+def restart():
+    """Start the new version. (os.execv is not used: on Windows it breaks on folders with spaces.)"""
+    stop_idle()                                   # the new copy starts its own loop
+    if not os.environ.get("PRECINEMA_LOOP"):      # the autostart window restarts us by itself
+        subprocess.Popen([sys.executable] + sys.argv)
+    os._exit(0)
+
 def check_for_update():
     base = (config().get("update_url") or DEFAULT_UPDATE_URL).rstrip("/")
     if not base:
@@ -550,13 +557,15 @@ def check_for_update():
     remote = get("version.txt").decode().strip()
     if remote == local_version():
         return "up to date (v%s)" % remote
+    if state["film"]:
+        return "update v%s waits until the film ends" % remote
     files = {n: get(n) for n in UPDATE_FILES}
     for n, data in files.items():
         with open(os.path.join(HERE, n + ".new"), "wb") as f:
             f.write(data)
     for n in files:
         os.replace(os.path.join(HERE, n + ".new"), os.path.join(HERE, n))
-    threading.Timer(1, lambda: os.execv(sys.executable, [sys.executable] + sys.argv)).start()
+    threading.Timer(1, restart).start()
     return "updated to v%s" % remote
 
 def update_loop():
