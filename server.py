@@ -156,16 +156,16 @@ def catalog(cfg, fresh=False):
             else:
                 entry["none"] = item["id"]
         items.append(item)
-    # "Subtitles/<Language>.srt" next to the films: that flag plays the clean English film with this file
-    base = audios.get("English", {}).get("none")
-    if base is not None:
-        base = items[base]["file"]
-        for folder in video_folders(cfg):
-            for srt in sorted(glob.glob(os.path.join(folder, "Subtitles", "*.srt"))):
-                s = os.path.splitext(os.path.basename(srt))[0].strip().title()
-                item = {"id": len(items), "file": base, "srt": srt, "kind": "film", "audio": "English", "subs": s,
-                        "title": f"English audio · {s} subtitles"}
-                audios["English"]["subs"][s] = item["id"]
+    # "Subtitles/<Language>.srt" next to the films: that flag plays the clean film with that file,
+    # for every audio language that has a film without burned-in subtitles
+    clean = {a: items[e["none"]]["file"] for a, e in audios.items() if e["none"] is not None}
+    for folder in video_folders(cfg):
+        for srt in sorted(glob.glob(os.path.join(folder, "Subtitles", "*.srt"))):
+            s = os.path.splitext(os.path.basename(srt))[0].strip().title()
+            for audio, film in clean.items():
+                item = {"id": len(items), "file": film, "srt": srt, "kind": "film", "audio": audio, "subs": s,
+                        "title": f"{audio} audio · {s} subtitles"}
+                audios[audio]["subs"][s] = item["id"]
                 subs.add(s)
                 items.append(item)
     order = [a for a in AUDIO_LANGS if a in audios] + sorted(a for a in audios if a not in AUDIO_LANGS)
