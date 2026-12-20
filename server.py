@@ -156,6 +156,18 @@ def catalog(cfg, fresh=False):
             else:
                 entry["none"] = item["id"]
         items.append(item)
+    # "Subtitles/<Language>.srt" next to the films: that flag plays the clean English film with this file
+    base = audios.get("English", {}).get("none")
+    if base is not None:
+        base = items[base]["file"]
+        for folder in video_folders(cfg):
+            for srt in sorted(glob.glob(os.path.join(folder, "Subtitles", "*.srt"))):
+                s = os.path.splitext(os.path.basename(srt))[0].strip().title()
+                item = {"id": len(items), "file": base, "srt": srt, "kind": "film", "audio": "English", "subs": s,
+                        "title": f"English audio · {s} subtitles"}
+                audios["English"]["subs"][s] = item["id"]
+                subs.add(s)
+                items.append(item)
     order = [a for a in AUDIO_LANGS if a in audios] + sorted(a for a in audios if a not in AUDIO_LANGS)
     first = [s for s in ("English", "Spanish") if s in subs]
     data = {"items": items,
@@ -349,7 +361,8 @@ def primary_rect():
 
 def start_film(cfg, item):
     kill_film(cfg)
-    state["pot_pid"] = subprocess.Popen([potplayer_exe(cfg), item["file"]]).pid
+    args = [potplayer_exe(cfg), item["file"]] + ([f"/sub={item['srt']}"] if item.get("srt") else [])
+    state["pot_pid"] = subprocess.Popen(args).pid
     state["film"] = item
     state["film_started"] = time.time()
     state["warming"] = True
