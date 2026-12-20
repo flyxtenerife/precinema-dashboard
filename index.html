@@ -198,6 +198,23 @@ h1{margin:0;font-size:28px}
 .silence{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:8;display:none;padding:14px 30px;border:0;border-radius:999px;background:#c0392b;color:#fff;font-size:17px;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.35);animation:ring .8s ease-in-out infinite}
 .silence.on{display:block}
 @keyframes ring{50%{transform:translateX(-50%) scale(1.07)}}
+.orbit-wrap.off{display:none}
+.orbit.many .sat{width:10.800%} .orbit.many .sat .n{font-size:clamp(8px,1.800cqw,11px)}
+.grid-wrap{display:none;max-width:900px;margin:0 auto;touch-action:pan-y;user-select:none}
+.grid-wrap.on{display:block}
+.ghead{display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:10px;text-align:center}
+.gtitle{font-size:17px;font-weight:800} .gsub{font-size:12px;color:var(--muted)}
+.garrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px 7px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:11.500px;font-weight:600;color:var(--ink);animation:tileIn .35s var(--spring) both}
+.tile .pic{width:48px;height:32px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.tile .pic svg{width:100%;height:100%;display:block}
+.tile:active{transform:scale(.93)}
+.tile.off{filter:grayscale(1);opacity:.3}
+@keyframes tileIn{from{opacity:0;transform:translateY(10px)}}
+.gdots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.gdots i{width:8px;height:8px;border-radius:5px;background:#d8d3ca}
+.gdots i.on{background:var(--gold-d);width:24px}
 </style></head><body>
 
 <aside>
@@ -219,7 +236,14 @@ h1{margin:0;font-size:28px}
   </div>
 
   <section class="view on" id="v-play">
-    <div class="orbit-wrap"><div class="orbit" id="orbit">
+    <div class="grid-wrap" id="gridWrap">
+      <div class="ghead"><button class="garrow" id="gPrev" aria-label="Previous">‹</button>
+        <div><div class="gtitle">More languages</div><div class="gsub">English audio</div></div>
+        <button class="garrow" id="gNext" aria-label="Next">›</button></div>
+      <div class="grid" id="grid"></div>
+      <div class="gdots" id="gDots"></div>
+    </div>
+    <div class="orbit-wrap" id="orbitWrap"><div class="orbit" id="orbit">
       <div class="ring"></div><div class="ring r2"></div>
       <button class="arrow l" id="prevMode" aria-label="Previous">‹</button>
       <button class="arrow r" id="nextMode" aria-label="Next">›</button>
@@ -286,6 +310,53 @@ const FLAGS = {
   Danish:NORDIC('#C8102E','#fff'), Norwegian:NORDIC('#BA0C2F','#fff','#00205B'), Swedish:NORDIC('#006AA7','#FECC00'),
   Icelandic:NORDIC('#02529C','#fff','#DC1E35'), Portuguese:`<rect width="60" height="40" fill="#FF0000"/><rect width="24" height="40" fill="#006600"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/>`,
 };
+const R = (f,x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+const BG = f => R(f,0,0,60,40);
+const DOT = (f,x,y,r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P = (f,d) => `<path d="${d}" fill="${f}"/>`;
+const STAR = (f,x,y,r) => P(f,'M'+[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5, d=i%2?r*.4:r; return (x+d*Math.cos(a)).toFixed(1)+','+(y+d*Math.sin(a)).toFixed(1);}).join(' ')+'Z');
+const SHIELD = (f,edge) => `<path d="M16,11h13v11q0,7-6.500,9q-6.500,-2-6.500,-9z" fill="${f}" stroke="${edge}" stroke-width="1.5"/>`;
+const STRIPES = cols => cols.map((c,i)=>R(c,0,i*40/cols.length,60,40/cols.length+.2)).join('');
+Object.assign(FLAGS, {
+  Finnish:NORDIC('#fff','#003580'),
+  Greek:STRIPES(['#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF'])+R('#0D5EAF',0,0,22,22.2)+R('#fff',9,0,4,22.2)+R('#fff',0,9,22,4),
+  Ukrainian:BG('#0057B7')+R('#FFD700',0,20,60,20),
+  Bulgarian:H3('#fff','#00966E','#D62612'),
+  Croatian:H3('#FF0000','#fff','#171796')+SHIELD('#fff','#c00')+[0,1,2,3,4,5,6,7,8].filter(i=>i%2==0).map(i=>R('#c00',17+(i%3)*3.7,13+Math.floor(i/3)*5,3.7,5)).join(''),
+  Serbian:H3('#C6363C','#0C4076','#fff')+SHIELD('#C6363C','#fff'),
+  Slovak:H3('#fff','#0B4EA2','#EE1C25')+SHIELD('#EE1C25','#fff')+R('#fff',21.500,14,2,12)+R('#fff',18.500,17,8,2),
+  Slovenian:H3('#fff','#0000FF','#FF0000')+SHIELD('#0000FF','#FF0000')+P('#fff','M17,25l3,-5 2,3 2,-3 4,5q-2,4-5.500,5q-3.500,-1-5.500,-5z'),
+  Lithuanian:H3('#FDB913','#006A44','#C1272D'),
+  Latvian:BG('#9E3039')+R('#fff',0,16,60,8),
+  Estonian:H3('#0072CE','#000','#fff'),
+  Irish:V3('#169B62','#fff','#FF883E'),
+  Albanian:BG('#E41E20')+P('#000','M30,8l3,5 9,-4-4,7 8,0-9,5 5,6-8,-2 1,8-5,-5-5,5 1,-8-8,2 5,-6-9,-5 8,0-4,-7 9,4z'),
+  Macedonian:BG('#D20000')+P('#FFE600','M0,0h9L30,20 51,0h9L30,20 60,34v6L30,20 36,40H24L30,20 0,40v-6L30,20 0,6zM26,0h8L30,20zM0,16v8L30,20zM60,16v8L30,20z')+DOT('#D20000',30,20,8)+DOT('#FFE600',30,20,6.500),
+  Bosnian:BG('#002395')+P('#FECB00','M16,0H48V32Z')+[0,1,2,3,4,5,6].map(i=>STAR('#fff',12+i*5.500,2+i*6,2.800)).join(''),
+  Belarusian:BG('#CC3333')+R('#007C30',0,27,60,13)+R('#fff',0,0,9,40)+[4,14,24,34].map(y=>P('#CC3333',`M4.500,${y-3}l3,3-3,3-3,-3z`)).join(''),
+  Maltese:BG('#fff')+R('#CF142B',30,0,30,40)+P('#9a9a9a','M8,4h4v4h4v4h-4v4H8v-4H4V8h4z'),
+  Luxembourgish:H3('#ED2939','#fff','#00A1DE'),
+  Catalan:STRIPES(['#FCDD09','#DA121A','#FCDD09','#DA121A','#FCDD09','#DA121A','#FCDD09','#DA121A','#FCDD09']),
+  Basque:BG('#D52B1E')+'<path d="M0,0 60,40M60,0 0,40" stroke="#009B48" stroke-width="7"/><path d="M30,0V40M0,20H60" stroke="#fff" stroke-width="6"/>',
+  Galician:BG('#fff')+'<path d="M0,0 60,40" stroke="#0099CC" stroke-width="10"/>'+DOT('#C8102E',30,20,4),
+  Welsh:BG('#fff')+R('#00AB39',0,20,60,20)+P('#C8102E','M12,27l6,-6 5,1-1,-7 6,4 3,-9 3,9 8,-4-3,7 9,-1 4,-5 1,6-6,4-4,0 3,8-5,0-3,-6-9,0-2,7-5,0 2,-8z'),
+  Chinese:BG('#DE2910')+STAR('#FFDE00',12,11,7)+[[23,4],[27,9],[27,16],[23,21]].map(([x,y])=>STAR('#FFDE00',x,y,2.400)).join(''),
+  Arabic:H3('#00732F','#fff','#000')+R('#FF0000',0,0,16,40),
+  Hindi:H3('#FF9933','#fff','#138808')+'<circle cx="30" cy="20" r="5.500" fill="none" stroke="#000080" stroke-width="1.400"/>'+DOT('#000080',30,20,1.400),
+  Japanese:BG('#fff')+DOT('#BC002D',30,20,12),
+  Korean:BG('#fff')+P('#CD2E3A','M19,20a11,11 0 0 1 22,0z')+P('#0047A0','M19,20a11,11 0 0 0 22,0z')+DOT('#CD2E3A',24.500,20,5.500)+DOT('#0047A0',35.500,20,5.500)+'<path d="M7,11l7,-8M10,13.500l7,-8M46,3l7,8M43,5.500l7,8M7,29l7,8M10,26.500l7,8M46,37l7,-8M43,34.500l7,-8" stroke="#000" stroke-width="1.800"/>',
+  Turkish:BG('#E30A17')+DOT('#fff',22,20,10)+DOT('#E30A17',24.500,20,8)+STAR('#fff',36,20,5),
+  Hebrew:BG('#fff')+R('#0038B8',0,5,60,5)+R('#0038B8',0,30,60,5)+'<path d="M30,13l6,10.500h-12zM30,27l-6,-10.500h12z" fill="none" stroke="#0038B8" stroke-width="1.500"/>',
+  Bengali:BG('#006A4E')+DOT('#F42A41',27,20,11),
+  Urdu:BG('#01411C')+R('#fff',0,0,15,40)+DOT('#fff',37,20,10)+DOT('#01411C',40,17.500,8.500)+STAR('#fff',44,13,4),
+  Persian:H3('#239F40','#fff','#DA0000')+'<path d="M30,15v10M27,16q-4,6 3,9M33,16q4,6-3,9" fill="none" stroke="#DA0000" stroke-width="1.500"/>',
+  Indonesian:BG('#fff')+R('#CE1126',0,0,60,20),
+  Vietnamese:BG('#DA251D')+STAR('#FFFF00',30,20,12),
+  Thai:STRIPES(['#A51931','#F4F5F8','#2D2A4A','#2D2A4A','#F4F5F8','#A51931']),
+});
+// page 1 and page 2, most important first
+const MAJOR = 'English Spanish German French Italian Portuguese Dutch Polish Russian Swedish Norwegian Danish Finnish Czech Hungarian Greek Romanian'.split(' ');
+const MORE = 'Chinese Arabic Hindi Japanese Korean Turkish Hebrew Ukrainian Bengali Urdu Persian Indonesian Vietnamese Thai Bulgarian Croatian Serbian Slovak Slovenian Lithuanian Latvian Estonian Icelandic Irish Albanian Bosnian Macedonian Belarusian Maltese Luxembourgish Catalan Basque Galician Welsh'.split(' ');
 const flagSVG = l => `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">${FLAGS[l] || `<rect width="60" height="40" fill="#e3a84f"/><text x="30" y="26" font-size="14" font-weight="700" text-anchor="middle" fill="#1b1b1b" font-family="sans-serif">${l.slice(0,2).toUpperCase()}</text>`}</svg>`;
 const flag = (l, cls='fl') => `<span class="${cls} fl">${flagSVG(l)}</span>`;
 const thumbURL = id => `/api/thumb?id=${id}`;
@@ -313,7 +384,12 @@ async function loadCatalog(fresh){
   let c; try { c = await api('/api/catalog'+(fresh?'?fresh=1':'')); } catch(e){ toast(e.message); return; }
   const changed = JSON.stringify(c) !== JSON.stringify(cat);
   cat = c;
-  modes = cat.audios.map(a=>({type:'audio', ...a}));
+  modes = [];
+  cat.audios.forEach(a=>{
+    if (a.name !== 'English') return modes.push({type:'audio', ...a});
+    modes.push({type:'audio', ...a});
+    modes.push({type:'grid', ...a, langs:[...MORE, ...cat.subLanguages.filter(x=>!MAJOR.includes(x) && !MORE.includes(x))]});
+  });
   if (cat.idle.length) modes.push({type:'idle', name:'Idle loop'});
   if (mode >= modes.length) mode = 0;
   if (!cat.usb){ $('orbit').querySelectorAll('.sat').forEach(e=>e.remove()); $('cin').innerHTML='';
@@ -333,19 +409,22 @@ function satList(m){
     return cat.idle.map(x=>({key:'idle'+x.label, name:'PreHistory '+x.label, id:x.id, big:true, current:x.label===cur,
       pic:`<img class="thumb-load" src="${thumbURL(x.id)}" alt="" onload="this.classList.remove('thumb-load')" onerror="setTimeout(()=>this.src='${thumbURL(x.id)}&r='+Date.now(),5000)">`, badge:x.label===cur?'LIVE':''}));
   }
-  return cat.subLanguages.map(s=>({key:'sub'+s, name:s, id:m.subs[s], pic:flagSVG(s)}));
+  if (m.type==='grid') return [];
+  return MAJOR.map(s=>({key:'sub'+s, name:s, id:m.subs[s], pic:flagSVG(s)}));
 }
 
 /* dir: -1/1 = swiped, 0 = refresh; fresh = fly everything out of the centre */
 function render(dir, fresh){
   if (!cat || !modes.length) return;
   const m = modes[mode], orbit = $('orbit'), cin = $('cin');
+  renderGrid(m, dir);
   const swapCenter = () => { cin.className='cin'; cin.innerHTML = centerHTML(m);
     if (dir) { void cin.offsetWidth; cin.classList.add(dir>0?'in-l':'in-r'); } };
   if (dir) { cin.classList.add(dir>0?'out-l':'out-r'); setTimeout(swapCenter, 260); } else swapCenter();
   $('center').classList.toggle('idle', m.type==='idle');
   $('hint').textContent = m.type==='idle'
     ? 'Pick the video that loops on the TV when the theatre is empty'
+    : m.type==='grid' ? 'Tap a flag for subtitles · swipe or use the arrows to switch'
     : `${m.name} audio · tap the middle for no subtitles, or a flag for subtitles · swipe to switch`;
   $('modes').innerHTML = modes.map((_,i)=>`<i class="${i===mode?'on':''}"></i>`).join('');
 
@@ -355,6 +434,7 @@ function render(dir, fresh){
   // satellites that are leaving: suck them back into the centre
   old.forEach(e => { if (!keep.has(e.dataset.key) || typeChanged || fresh) {
     e.classList.remove('show'); e.style.left='50%'; e.style.top='50%'; setTimeout(()=>e.remove(), 450); e.dataset.key='gone'; } });
+  orbit.classList.toggle('many', sats.length > 12);
   const n = sats.length, R = n<=4 ? 34 : 41.5, delay = (typeChanged||fresh) ? 300 : 0;
   sats.forEach((s,i)=>{
     const a = -Math.PI/2 + i*2*Math.PI/n;
@@ -374,9 +454,24 @@ function render(dir, fresh){
   });
 }
 
+/* page 2: every other language, as a tidy grid */
+function renderGrid(m, dir){
+  const on = m.type==='grid';
+  $('gridWrap').classList.toggle('on', on); $('orbitWrap').classList.toggle('off', on);
+  $('gDots').innerHTML = modes.map((_,i)=>`<i class="${i===mode?'on':''}"></i>`).join('');
+  if (!on) return;
+  $('grid').innerHTML = m.langs.map((l,i)=>`<button class="tile${m.subs[l]==null?' off':''}" data-l="${l}" style="animation-delay:${dir===0?0:i*12}ms"><span class="pic">${flagSVG(l)}</span><span>${l}</span></button>`).join('');
+  $('grid').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{ const id=m.subs[b.dataset.l]; if (id!=null && !gridSwiped) ask(id); });
+}
+let gx=null, gy=null, gridSwiped=false;
 function setMode(d){ mode = (mode + d + modes.length) % modes.length; render(d); }
 $('prevMode').onclick = () => setMode(-1);
 $('nextMode').onclick = () => setMode(1);
+$('gPrev').onclick = () => setMode(-1);
+$('gNext').onclick = () => setMode(1);
+$('gridWrap').addEventListener('pointerdown', e=>{ gx=e.clientX; gy=e.clientY; gridSwiped=false; });
+$('gridWrap').addEventListener('pointerup', e=>{ if (gx===null) return; const dx=e.clientX-gx, dy=e.clientY-gy; gx=null;
+  if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) { gridSwiped=true; setMode(dx<0?1:-1); } });
 
 // swipe: the middle button follows your finger, then snaps
 let sx=null, sy=null, swiped=false;
