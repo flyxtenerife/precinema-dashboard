@@ -176,12 +176,24 @@ def vlc_cmd(query):
     req.add_header("Authorization", "Basic " + base64.b64encode(f":{pw}".encode()).decode())
     return json.loads(urllib.request.urlopen(req, timeout=3).read())
 
+def kill_leftover_loops():
+    """Close loop players left over from an earlier run. Only ours (they carry our password), never yours."""
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name='vlc.exe'\" | Where-Object CommandLine -match "
+          f"'http-password={VLC_HTTP[2]}' | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}")
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=0x08000000, timeout=20)
+    except Exception:
+        pass
+
 def start_idle(cfg, item):
     stop_idle()
     host, port, pw = VLC_HTTP
+    L, T, R, B = tv_rect()
     state["vlc"] = subprocess.Popen([
-        vlc_exe(cfg), item["file"], "--loop", "--fullscreen", "--no-video-title-show",
-        "--no-qt-privacy-ask", "--no-one-instance", "--qt-continue=0",
+        vlc_exe(cfg), item["file"], "--loop", "--input-repeat=65535",
+        "--intf=dummy", "--dummy-quiet",                  # no menus, no cone: just the picture
+        "--no-video-deco", "--no-embedded-video", f"--video-x={L + 1}", f"--video-y={T + 1}",
+        "--no-video-title-show", "--no-one-instance", "--no-qt-privacy-ask",
         "--extraintf=http", f"--http-host={host}", f"--http-port={port}", f"--http-password={pw}"])
     state["idle"] = item
     state["idle_started"] = time.time()
@@ -209,44 +221,34 @@ def vlc_fullscreen_on_tv(pid):
             return True
     return False
 
+def fill_tv_with_loop(pid):
+    """Stretch the loop's borderless window over the whole TV."""
+    for h in vlc_windows(pid):
+        user32.ShowWindow(h, 9)
+        move_to_tv(h, fill=True)
+
 def bring_vlc_front(pid):
-    """Make the idle loop real fullscreen on the TV and put it in front (unless a film is on)."""
-    for _ in range(30):                                   # wait for VLC's window and remote control
+    """Put the idle loop over the whole TV and in front (unless a film is on)."""
+    for _ in range(30):                                   # wait for the picture window
         time.sleep(0.5)
         if vlc_windows(pid):
-            try:
-                vlc_cmd("")
-                break
-            except Exception:
-                pass
-    for attempt in range(3):
-        if vlc_fullscreen_on_tv(pid):
             break
-        try:
-            if vlc_cmd("").get("fullscreen"):
-                vlc_cmd("command=fullscreen")             # leave fullscreen on the wrong screen
-                time.sleep(0.6)
-        except Exception:
-            pass
-        for h in vlc_windows(pid):                        # put the VLC window on the TV...
-            if window_title(h):
-                user32.ShowWindow(h, 9)
-                move_to_tv(h)
-        time.sleep(0.5)
-        try:
-            vlc_cmd("command=fullscreen")                 # ...and go fullscreen there
-        except Exception:
-            pass
-        time.sleep(1.0)
+    fill_tv_with_loop(pid)
+    time.sleep(1.5)
+    try:                                                  # VLC's own fullscreen survives every repeat of the loop
+        if not vlc_cmd("").get("fullscreen"):
+            vlc_cmd("command=fullscreen")
+    except Exception as e:
+        print("loop fullscreen:", e)
+    time.sleep(0.8)
+    if not vlc_fullscreen_on_tv(pid):
+        fill_tv_with_loop(pid)
     if not state["film"]:
         tap(0x12)
         for h in vlc_windows(pid):   # briefly "always on top", then normal again: Windows can't refuse this
             user32.SetWindowPos(h, -1, 0, 0, 0, 0, 0x0003 | 0x0040)
             user32.SetWindowPos(h, -2, 0, 0, 0, 0, 0x0003 | 0x0040)
-        for h in vlc_windows(pid):
-            r = wt.RECT(); user32.GetWindowRect(h, ctypes.byref(r))
-            if on_tv(h):
-                user32.SetForegroundWindow(h)
+            user32.SetForegroundWindow(h)
     else:
         threading.Timer(0.5, focus_player).start()
 
@@ -421,6 +423,13 @@ def watcher():
                 thumb_from_tv()
             except Exception as e:
                 print("tv thumb:", e)
+        try:   # keep the loop covering the TV, whatever Windows or VLC did to its window
+            p = state.get("vlc")
+            if (p and p.poll() is None and not state["film"] and time.time() - state.get("idle_started", 0) > 6
+                    and not vlc_fullscreen_on_tv(p.pid)):
+                fill_tv_with_loop(p.pid)
+        except Exception as e:
+            print("loop placement:", e)
         try:
             with lock:
                 if not state["film"] or state.get("warming") or time.time() - state["film_started"] < 5:
@@ -687,6 +696,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     cfg = config()
     idle = catalog(cfg, fresh=True)["idle"]
+    kill_leftover_loops()
     if idle and cfg.get("idle_on_start", True):          # start the idle loop straight away
         start_idle(cfg, catalog(cfg)["items"][idle[0]["id"]])
     threading.Thread(target=watcher, daemon=True).start()
