@@ -198,29 +198,25 @@ h1{margin:0;font-size:28px}
 .silence{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:8;display:none;padding:14px 30px;border:0;border-radius:999px;background:#c0392b;color:#fff;font-size:17px;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.35);animation:ring .8s ease-in-out infinite}
 .silence.on{display:block}
 @keyframes ring{50%{transform:translateX(-50%) scale(1.07)}}
-.orbit-wrap.off{display:none}
 .orbit.many .sat{width:10.800%} .orbit.many .sat .n{font-size:clamp(8px,1.800cqw,11px)}
-.grid-wrap{display:none;max-width:900px;margin:0 auto;touch-action:pan-y;user-select:none}
-.grid-wrap.on{display:block}
-.ghead{display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:10px;text-align:center}
-.gtitle{font-size:17px;font-weight:800} .gsub{font-size:12px;color:var(--muted)}
-.garrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px 7px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:11.500px;font-weight:600;color:var(--ink);animation:tileIn .35s var(--spring) both}
-.tile .pic{width:48px;height:32px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
-.tile .pic svg{width:100%;height:100%;display:block}
-.tile:active{transform:scale(.93)}
-.tile.off{filter:grayscale(1);opacity:.3}
-@keyframes tileIn{from{opacity:0;transform:translateY(10px)}}
-.gdots{display:flex;justify-content:center;gap:7px;margin-top:12px}
-.gdots i{width:8px;height:8px;border-radius:5px;background:#d8d3ca}
-.gdots i.on{background:var(--gold-d);width:24px}
+.orbit.two .sat{width:8.400%} .orbit.two .sat .n{font-size:clamp(8px,1.700cqw,11px);margin-top:.2em}
+.orbit.two .arrow{width:6.400cqw;height:6.400cqw;min-width:28px;min-height:28px}
+.orbit.two .arrow.l{left:calc(50% - 24.600%)} .orbit.two .arrow.r{right:calc(50% - 24.600%)}
+.orbit.loop .arrow,.orbit.loop .modes{display:none}
+.center{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.center:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,255,255,.9)}
+.center.holding:after{animation:hold .65s linear forwards}
+.center.holding .cin{transform:scale(.92);transition:transform .65s}
+@keyframes hold{to{box-shadow:inset 0 0 0 12px rgba(255,255,255,.9)}}
+.cin .holdtip{font-size:clamp(8px,1.700cqw,11px);font-weight:600;opacity:.65;margin-top:2px}
+.orbit:has(#noUsb) .center,.orbit:has(#noUsb) .arrow,.orbit:has(#noUsb) .modes{display:none}
 </style></head><body>
 
 <aside>
   <img class="logo" src="/logo.png" alt="FlyX Tenerife - 5D Flying Cinema">
   <button class="nav on" data-view="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg><span>Play</span></button>
   <button class="nav" data-view="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Monitor</span></button>
+  <button class="nav" data-view="loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 8a4 4 0 1 0 0 8c4 0 6-8 10-8a4 4 0 1 1 0 8c-4 0-6-8-10-8z"/></svg><span>Loop</span></button>
   <div class="side-status"><span class="dot" id="sdot"></span>On the TV<b id="sideNow">—</b></div>
 </aside>
 
@@ -236,13 +232,6 @@ h1{margin:0;font-size:28px}
   </div>
 
   <section class="view on" id="v-play">
-    <div class="grid-wrap" id="gridWrap">
-      <div class="ghead"><button class="garrow" id="gPrev" aria-label="Previous">‹</button>
-        <div><div class="gtitle">More languages</div><div class="gsub">English audio</div></div>
-        <button class="garrow" id="gNext" aria-label="Next">›</button></div>
-      <div class="grid" id="grid"></div>
-      <div class="gdots" id="gDots"></div>
-    </div>
     <div class="orbit-wrap" id="orbitWrap"><div class="orbit" id="orbit">
       <div class="ring"></div><div class="ring r2"></div>
       <button class="arrow l" id="prevMode" aria-label="Previous">‹</button>
@@ -361,6 +350,9 @@ const flagSVG = l => `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid sli
 const flag = (l, cls='fl') => `<span class="${cls} fl">${flagSVG(l)}</span>`;
 const thumbURL = id => `/api/thumb?id=${id}`;
 
+let section = 'play', audio = 'English';
+const current = () => section==='loop' ? {type:'idle', name:'Idle loop'} : {...modes[mode], ...(cat.audios.find(a=>a.name===audio) || cat.audios[0])};
+const otherAudio = () => cat && cat.audios.find(a=>a.name!==audio);
 let cat = null, modes = [], mode = 0, pending = null, lastStatus = null;
 
 async function api(p){ const r = await fetch(p); const j = await r.json(); if(!r.ok) throw new Error(j.error||'Error'); return j; }
@@ -372,9 +364,10 @@ $('today').textContent = new Date().toLocaleDateString('en-GB',{weekday:'long',d
 
 /* ---------- views ---------- */
 function show(v){
-  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on', e.id==='v-'+v));
+  section = v;
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on', e.id==='v-'+(v==='loop'?'play':v)));
   document.querySelectorAll('.nav').forEach(e=>e.classList.toggle('on', e.dataset.view===v));
-  $('h1').textContent = v==='monitor' ? 'Monitor' : 'Precinema';
+  $('h1').textContent = v==='monitor' ? 'Monitor' : v==='loop' ? 'Idle loop' : 'Precinema';
   if (v==='monitor') refreshShot(); else render(0, true);
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
@@ -384,13 +377,7 @@ async function loadCatalog(fresh){
   let c; try { c = await api('/api/catalog'+(fresh?'?fresh=1':'')); } catch(e){ toast(e.message); return; }
   const changed = JSON.stringify(c) !== JSON.stringify(cat);
   cat = c;
-  modes = [];
-  cat.audios.forEach(a=>{
-    if (a.name !== 'English') return modes.push({type:'audio', ...a});
-    modes.push({type:'audio', ...a});
-    modes.push({type:'grid', ...a, langs:[...MORE, ...cat.subLanguages.filter(x=>!MAJOR.includes(x) && !MORE.includes(x))]});
-  });
-  if (cat.idle.length) modes.push({type:'idle', name:'Idle loop'});
+  modes = [{type:'audio', page:0}, {type:'audio', page:1}];
   if (mode >= modes.length) mode = 0;
   if (!cat.usb){ $('orbit').querySelectorAll('.sat').forEach(e=>e.remove()); $('cin').innerHTML='';
     if (!$('noUsb')) $('orbit').insertAdjacentHTML('beforeend','<div class="empty" id="noUsb">No videos found.<br>Is the USB stick plugged into the PC?</div>'); return; }
@@ -400,7 +387,8 @@ async function loadCatalog(fresh){
 
 function centerHTML(m){
   if (m.type==='idle') return `<span class="inf">∞</span><span class="lang">IDLE LOOP</span><span class="qs">PREHISTORY</span>`;
-  return `${flag(m.name,'cfl')}<span class="play">▶</span><span class="qs">QUICK START</span>`;
+  const o = otherAudio();
+  return `${flag(m.name,'cfl')}<span class="play">▶</span><span class="qs">QUICK START</span>${o?`<span class="holdtip">hold for ${o.name==='Spanish'?'Español':o.name}</span>`:''}`;
 }
 
 function satList(m){
@@ -409,23 +397,22 @@ function satList(m){
     return cat.idle.map(x=>({key:'idle'+x.label, name:'PreHistory '+x.label, id:x.id, big:true, current:x.label===cur,
       pic:`<img class="thumb-load" src="${thumbURL(x.id)}" alt="" onload="this.classList.remove('thumb-load')" onerror="setTimeout(()=>this.src='${thumbURL(x.id)}&r='+Date.now(),5000)">`, badge:x.label===cur?'LIVE':''}));
   }
-  if (m.type==='grid') return [];
-  return MAJOR.map(s=>({key:'sub'+s, name:s, id:m.subs[s], pic:flagSVG(s)}));
+  const langs = m.page ? [...MORE, ...cat.subLanguages.filter(x=>!MAJOR.includes(x) && !MORE.includes(x))] : MAJOR;
+  return langs.map(s=>({key:'sub'+s, name:s, id:m.subs[s], pic:flagSVG(s)}));
 }
 
 /* dir: -1/1 = swiped, 0 = refresh; fresh = fly everything out of the centre */
 function render(dir, fresh){
-  if (!cat || !modes.length) return;
-  const m = modes[mode], orbit = $('orbit'), cin = $('cin');
-  renderGrid(m, dir);
+  if (!cat || !cat.audios.length || !modes.length) return;
+  const m = current(), orbit = $('orbit'), cin = $('cin');
+  orbit.classList.toggle('loop', m.type==='idle');
   const swapCenter = () => { cin.className='cin'; cin.innerHTML = centerHTML(m);
     if (dir) { void cin.offsetWidth; cin.classList.add(dir>0?'in-l':'in-r'); } };
   if (dir) { cin.classList.add(dir>0?'out-l':'out-r'); setTimeout(swapCenter, 260); } else swapCenter();
   $('center').classList.toggle('idle', m.type==='idle');
   $('hint').textContent = m.type==='idle'
     ? 'Pick the video that loops on the TV when the theatre is empty'
-    : m.type==='grid' ? 'Tap a flag for subtitles · swipe or use the arrows to switch'
-    : `${m.name} audio · tap the middle for no subtitles, or a flag for subtitles · swipe to switch`;
+    : `${m.name} audio · tap the middle for no subtitles, or a flag for subtitles · hold the middle to change audio · swipe for more languages`;
   $('modes').innerHTML = modes.map((_,i)=>`<i class="${i===mode?'on':''}"></i>`).join('');
 
   const sats = satList(m), keep = new Set(sats.map(s=>s.key));
@@ -434,10 +421,14 @@ function render(dir, fresh){
   // satellites that are leaving: suck them back into the centre
   old.forEach(e => { if (!keep.has(e.dataset.key) || typeChanged || fresh) {
     e.classList.remove('show'); e.style.left='50%'; e.style.top='50%'; setTimeout(()=>e.remove(), 450); e.dataset.key='gone'; } });
-  orbit.classList.toggle('many', sats.length > 12);
-  const n = sats.length, R = n<=4 ? 34 : 41.5, delay = (typeChanged||fresh) ? 300 : 0;
+  orbit.classList.toggle('many', sats.length > 12 && sats.length <= 20);
+  const two = sats.length > 20, outer = two ? Math.ceil(sats.length*.62) : sats.length;
+  orbit.classList.toggle('two', two);
+  const n = sats.length, delay = (typeChanged||fresh) ? 300 : 0;
   sats.forEach((s,i)=>{
-    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const inner = i >= outer, count = inner ? n-outer : outer, at = inner ? i-outer : i;
+    const R = n<=4 ? 34 : two ? (inner ? 30 : 43.500) : 41.500;
+    const a = -Math.PI/2 + at*2*Math.PI/count;
     let b = orbit.querySelector(`.sat[data-key="${s.key}"]`);
     const isNew = !b;
     if (isNew) {
@@ -454,41 +445,38 @@ function render(dir, fresh){
   });
 }
 
-/* page 2: every other language, as a tidy grid */
-function renderGrid(m, dir){
-  const on = m.type==='grid';
-  $('gridWrap').classList.toggle('on', on); $('orbitWrap').classList.toggle('off', on);
-  $('gDots').innerHTML = modes.map((_,i)=>`<i class="${i===mode?'on':''}"></i>`).join('');
-  if (!on) return;
-  $('grid').innerHTML = m.langs.map((l,i)=>`<button class="tile${m.subs[l]==null?' off':''}" data-l="${l}" style="animation-delay:${dir===0?0:i*12}ms"><span class="pic">${flagSVG(l)}</span><span>${l}</span></button>`).join('');
-  $('grid').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{ const id=m.subs[b.dataset.l]; if (id!=null && !gridSwiped) ask(id); });
-}
-let gx=null, gy=null, gridSwiped=false;
-function setMode(d){ mode = (mode + d + modes.length) % modes.length; render(d); }
+function setMode(d){ if (section==='loop') return; mode = (mode + d + modes.length) % modes.length; render(d); }
 $('prevMode').onclick = () => setMode(-1);
 $('nextMode').onclick = () => setMode(1);
-$('gPrev').onclick = () => setMode(-1);
-$('gNext').onclick = () => setMode(1);
-$('gridWrap').addEventListener('pointerdown', e=>{ gx=e.clientX; gy=e.clientY; gridSwiped=false; });
-$('gridWrap').addEventListener('pointerup', e=>{ if (gx===null) return; const dx=e.clientX-gx, dy=e.clientY-gy; gx=null;
-  if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) { gridSwiped=true; setMode(dx<0?1:-1); } });
-
 // swipe: the middle button follows your finger, then snaps
 let sx=null, sy=null, swiped=false;
 const center = $('center');
-center.addEventListener('pointerdown', e=>{ sx=e.clientX; sy=e.clientY; swiped=false; center.setPointerCapture(e.pointerId); });
+let holdTimer = null;
+const endHold = () => { clearTimeout(holdTimer); holdTimer = null; center.classList.remove('holding'); };
+function switchAudio(){
+  const o = otherAudio(); if (!o) return;
+  audio = o.name; render(1);
+  toast(audio==='Spanish' ? 'Audio en español' : `${audio} audio`);
+}
+center.addEventListener('contextmenu', e=>e.preventDefault());
+center.addEventListener('pointerdown', e=>{ sx=e.clientX; sy=e.clientY; swiped=false; center.setPointerCapture(e.pointerId);
+  endHold();
+  if (section==='play' && otherAudio()) { center.classList.add('holding');
+    holdTimer = setTimeout(()=>{ endHold(); swiped=true; sx=null; $('cin').style.transform=''; $('cin').style.transition=''; switchAudio(); }, 650); } });
 center.addEventListener('pointermove', e=>{ if (sx===null) return; const dx=e.clientX-sx;
+  if (Math.hypot(dx, e.clientY-sy) < 10) return; endHold();
   $('cin').style.transform = `translateX(${dx*0.6}px) rotate(${dx*0.04}deg)`; $('cin').style.transition='none'; });
 center.addEventListener('pointerup', e=>{
+  endHold();
   if (sx===null) return;
   const dx=e.clientX-sx, dy=e.clientY-sy; sx=null;
   $('cin').style.transform=''; $('cin').style.transition='';
   if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) { swiped=true; setMode(dx<0?1:-1); }
 });
-center.addEventListener('pointercancel', ()=>{ sx=null; $('cin').style.transform=''; });
+center.addEventListener('pointercancel', ()=>{ endHold(); sx=null; $('cin').style.transform=''; });
 center.addEventListener('click', ()=>{
   if (swiped) { swiped=false; return; }
-  const m = modes[mode];
+  const m = current();
   if (m.type==='idle') return toast('Pick one of the videos around it');
   if (m.none==null) return toast(`No ${m.name} version without subtitles on the USB`);
   ask(m.none, center);
@@ -516,7 +504,7 @@ $('modal').onclick = e => { if (e.target.id==='modal') closeModal(); };
 $('dYes').onclick = async () => {
   closeModal();
   const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-  try { const r = await api('/api/play?id='+pending); setTimeout(()=>show('monitor'), 250); toast('Starting: '+r.title); setTimeout(refreshShot,3000); }
+  try { const r = await api('/api/play?id='+pending); const dest = section==='loop' ? 'loop' : 'monitor'; setTimeout(()=>show(dest), 250); toast('Starting: '+r.title); setTimeout(refreshShot,3000); }
   catch(e){ toast(e.message); }
 };
 
@@ -524,7 +512,7 @@ $('dYes').onclick = async () => {
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
   try { await api('/api/key?a='+b.dataset.a); setTimeout(poll,400); } catch(e){ toast(e.message); }
 });
-$('stop').onclick = async () => { await api('/api/stop'); toast('Film stopped · idle loop is on'); setTimeout(poll,500); setTimeout(refreshShot,1500); };
+$('stop').onclick = async () => { await api('/api/stop'); show('play'); toast('Film stopped · idle loop is on'); setTimeout(poll,500); };
 
 // which screen is the TV
 async function loadScreens(){
@@ -596,7 +584,7 @@ async function poll(){
     $('filmCtl').classList.add('hide');
   }
   $('sdot').style.background = f ? 'var(--gold)' : 'var(--green)';
-  if (idleChanged && cat && modes[mode] && modes[mode].type==='idle') render(0);
+  if (idleChanged && cat && section==='loop') render(0);
 }
 
 /* ---------- end-of-film alarm (sounds on the tablet only, never on the TV) ----------
