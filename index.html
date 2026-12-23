@@ -28,7 +28,7 @@ aside{width:220px;flex:none;background:var(--side);color:#eee;display:flex;flex-
 .nav svg{width:17px;height:17px;opacity:.8}
 .side-status{margin-top:auto;padding:12px;border:1px solid #2a2a2a;border-radius:10px;font-size:12px;color:#aaa}
 .side-status b{display:block;color:#fff;font-size:13px;margin-top:3px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;animation:pulse 2s infinite}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;animation:blink 2.4s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,179,154,.6)}70%{box-shadow:0 0 0 7px rgba(95,179,154,0)}100%{box-shadow:0 0 0 0 rgba(95,179,154,0)}}
 
 /* ---------- main ---------- */
@@ -62,10 +62,10 @@ h1{margin:0;font-size:28px}
 
 .center{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   border:0;padding:0;background:radial-gradient(circle at 35% 30%,#f6c56c,var(--gold) 45%,var(--gold-d));color:#1b1b1b;
-  animation:breathe 3.2s ease-in-out infinite;touch-action:none;z-index:3;overflow:hidden;
+  box-shadow:0 10px 30px rgba(185,127,38,.35);touch-action:none;z-index:3;overflow:hidden;
   transition:background .5s}
 @keyframes breathe{0%,100%{box-shadow:0 10px 30px rgba(185,127,38,.35),0 0 0 0 rgba(227,168,79,.35)}50%{box-shadow:0 14px 40px rgba(185,127,38,.45),0 0 0 16px rgba(227,168,79,0)}}
-.center.idle{background:radial-gradient(circle at 35% 30%,#4a4a4a,#262626 55%,#0d0d0d);color:#f1d29c;animation:breatheDark 3.2s ease-in-out infinite}
+.center.idle{background:radial-gradient(circle at 35% 30%,#4a4a4a,#262626 55%,#0d0d0d);color:#f1d29c;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 @keyframes breatheDark{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.3)}50%{box-shadow:0 14px 44px rgba(0,0,0,.45)}}
 .center:active .cin{transform:scale(.95)}
 .cin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .15s}
@@ -88,7 +88,6 @@ h1{margin:0;font-size:28px}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);width:clamp(30px,7cqw,44px);height:clamp(30px,7cqw,44px);border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:22px;z-index:2;transition:transform .2s}
 .arrow:active{transform:translateY(-50%) scale(.85)}
 .arrow.l{left:calc(50% - 17% - clamp(36px,9cqw,58px))} .arrow.r{right:calc(50% - 17% - clamp(36px,9cqw,58px))}
-.arrow.l{animation:nudgeL 2.6s ease-in-out infinite}.arrow.r{animation:nudgeR 2.6s ease-in-out infinite}
 @keyframes nudgeL{50%{margin-left:-5px}} @keyframes nudgeR{50%{margin-right:-5px}}
 
 .sat{position:absolute;left:50%;top:50%;width:13.5%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.2);opacity:0;
@@ -103,7 +102,7 @@ h1{margin:0;font-size:28px}
 .sat.off{filter:grayscale(1);opacity:.3;pointer-events:none}
 .sat.off.show{opacity:.3}
 .sat.big{width:22%} .sat.big .n{font-size:clamp(10px,2.4cqw,14px)}
-.sat.current .disc{box-shadow:0 0 0 3px var(--gold),0 0 0 9px rgba(227,168,79,.25),0 8px 20px rgba(0,0,0,.15);animation:glow 2s ease-in-out infinite}
+.sat.current .disc{box-shadow:0 0 0 3px var(--gold),0 0 0 9px rgba(227,168,79,.25),0 8px 20px rgba(0,0,0,.15)}
 @keyframes glow{50%{box-shadow:0 0 0 3px var(--gold),0 0 0 14px rgba(227,168,79,.08),0 8px 20px rgba(0,0,0,.15)}}
 .sat .badge{position:absolute;top:-4px;right:-4px;background:var(--gold);color:#1b1b1b;font-size:clamp(7px,1.5cqw,9px);font-weight:800;padding:3px 6px;border-radius:8px;letter-spacing:1px}
 .thumb-load{width:100%;height:100%;background:linear-gradient(100deg,#eee 30%,#f8f8f8 50%,#eee 70%);background-size:300%;animation:shimmer 1.2s linear infinite}
@@ -124,10 +123,10 @@ h1{margin:0;font-size:28px}
 .np .thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;flex:none}
 .np-title{font-size:22px;font-weight:800;margin:2px 0}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:8px;vertical-align:middle}
-.eq i{width:3px;background:var(--green);border-radius:1px;animation:eq 1s ease-in-out infinite}
+.eq i{width:3px;height:12px;transform-origin:bottom;background:var(--green);border-radius:1px;animation:eq 1s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq i:nth-child(4){animation-delay:.1s}
-@keyframes eq{0%,100%{height:3px}50%{height:12px}}
-.eq.stop i{animation:none;height:3px}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.eq.stop i{animation:none;transform:scaleY(.25)}
 .seek{position:relative;padding:16px 0 10px;margin:6px 0 0;touch-action:none;cursor:pointer}
 .bar{height:8px;background:#efece6;border-radius:5px;overflow:hidden;position:relative;transition:height .2s}
 .seek.drag .bar{height:12px}
@@ -210,6 +209,7 @@ h1{margin:0;font-size:28px}
 @keyframes hold{to{box-shadow:inset 0 0 0 12px rgba(255,255,255,.9)}}
 .cin .holdtip{font-size:clamp(8px,1.700cqw,11px);font-weight:600;opacity:.65;margin-top:2px}
 .orbit:has(#noUsb) .center,.orbit:has(#noUsb) .arrow,.orbit:has(#noUsb) .modes{display:none}
+body.calm *,body.calm *:before,body.calm *:after{animation-play-state:paused!important}
 </style></head><body>
 
 <aside>
@@ -610,7 +610,8 @@ const alarm = (() => {
   function silence(){ muted = true; sounding.forEach(o => { try { o.stop(); } catch(e){} }); $('silence').classList.remove('on'); }
   $('silence').onclick = silence;
   function reset(){ done.clear(); muted = false; }
-  setInterval(() => {
+  let timer = null;
+  function tick(){
     const left = (endAt - performance.now()) / 1000;
     let show = false;
     if (running) {
@@ -624,13 +625,15 @@ const alarm = (() => {
       show = !muted && ((left <= 15 && left > 10) || (left <= 3 && left > 1.2));
     }
     $('silence').classList.toggle('on', show);
-  }, 100);
+  }
+  const arm = () => { if (running && !timer) timer = setInterval(tick, 100); if (!running && timer) { clearInterval(timer); timer = null; $('silence').classList.remove('on'); } };
   return {
     update(f){
-      if (!f || !f.duration) { running = false; title = null; reset(); return; }
+      if (!f || !f.duration) { running = false; title = null; reset(); arm(); return; }
       if (f.title !== title) { title = f.title; reset(); }
       running = !f.paused;
       endAt = performance.now() + (f.duration - f.position);
+      arm();
     }
   };
 })();
@@ -639,9 +642,24 @@ const alarm = (() => {
 let myVersion = null;
 async function checkVersion(){ try { const v=(await api('/api/version')).version; if(myVersion===null) myVersion=v; else if(v!==myVersion) location.reload(); } catch(e){} }
 
+/* ---------- battery: calm down when nobody touches the tablet ---------- */
+let lastTouch = Date.now(), tick = 0;
+['pointerdown','keydown','touchstart'].forEach(e => addEventListener(e, () => { lastTouch = Date.now(); document.body.classList.remove('calm'); }, {passive:true}));
+const watching = () => !document.hidden;
+const filmOn = () => !!(lastStatus && lastStatus.film);
+const asleep = () => Date.now() - lastTouch > 45000;
+setInterval(() => { document.body.classList.toggle('calm', asleep()); }, 5000);
+function awake(on){ try { if (window.App && App.keepAwake) App.keepAwake(!!on); } catch(e){} }
 loadCatalog(); poll(); checkVersion();
-setInterval(poll, 1000);
-setInterval(()=>{ if ($('v-monitor').classList.contains('on')) refreshShot(); }, 3000);
-setInterval(()=>loadCatalog(true), 30000);
-setInterval(checkVersion, 30000);
+(function loop(){
+  // 1 s while the monitor is open or a film is on (the countdown and alarm need it), 4 s otherwise
+  const fast = filmOn() || $('v-monitor').classList.contains('on') || !asleep();
+  if (watching()) poll();
+  awake(filmOn());
+  setTimeout(loop, fast ? 1000 : 4000);
+})();
+setInterval(()=>{ if (watching() && $('v-monitor').classList.contains('on')) refreshShot(); }, 3000);
+setInterval(()=>{ if (watching() && !asleep()) loadCatalog(true); }, 60000);
+setInterval(()=>{ if (watching()) checkVersion(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); loadCatalog(true); } });
 </script></body></html>

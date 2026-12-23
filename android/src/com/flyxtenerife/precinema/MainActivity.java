@@ -46,7 +46,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("precinema", MODE_PRIVATE);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
@@ -194,6 +193,15 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        // the page asks for the screen to stay on only while a film plays (the end-of-film alarm needs it)
+        @JavascriptInterface
+        public void keepAwake(final boolean on) {
+            ui.post(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         @JavascriptInterface
         public void connect(String host) {
             final String h = host == null ? "" : host.trim().replace("http://", "").replaceAll(":\\d+.*$", "").replaceAll("/.*$", "");
